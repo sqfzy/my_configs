@@ -174,6 +174,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--port", type=int, default=22)
     parser.add_argument("--known-hosts", default="~/.ssh/known_hosts")
     parser.add_argument("--sample-seconds", type=int, default=10)
+    parser.add_argument("--timeout-seconds", type=int, default=300,
+                        help="Total SSH inventory budget in seconds (30..1800)")
     parser.add_argument("--exclude-unit", action="append", default=["alertd.service"])
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--require-supported", action="store_true")
@@ -193,6 +195,10 @@ def validate_args(args: argparse.Namespace) -> Path:
         raise ValueError("SSH port must be in 1..=65535")
     if not 5 <= args.sample_seconds <= 60:
         raise ValueError("sample seconds must be in 5..=60")
+    if not 30 <= args.timeout_seconds <= 1800:
+        raise ValueError("timeout seconds must be in 30..=1800")
+    if args.timeout_seconds <= args.sample_seconds:
+        raise ValueError("timeout seconds must exceed sample seconds")
     known_hosts = Path(args.known_hosts).expanduser().resolve()
     if not known_hosts.is_file():
         raise ValueError(f"known-hosts file is missing: {known_hosts}")
@@ -221,7 +227,7 @@ def run_probe(args: argparse.Namespace, known_hosts: Path) -> tuple[str, float]:
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         check=False,
-        timeout=args.sample_seconds + 45,
+        timeout=args.timeout_seconds,
     )
     elapsed = time.monotonic() - started
     if result.returncode != 0:

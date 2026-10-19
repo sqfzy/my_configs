@@ -441,6 +441,21 @@ def fixture_delivery_evidence(
 
 
 class CollectHostTests(unittest.TestCase):
+    def test_inventory_uses_total_timeout_not_sample_duration(self) -> None:
+        args = argparse.Namespace(host="example.com", user="root", port=22,
+                                  sample_seconds=5, timeout_seconds=300)
+        with mock.patch.object(collect_host.subprocess, "run") as run:
+            run.return_value = subprocess.CompletedProcess([], 0, "inventory", "")
+            collect_host.run_probe(args, Path("/known_hosts"))
+        self.assertEqual(run.call_args.kwargs["timeout"], 300)
+
+    def test_invalid_inventory_timeout_is_rejected(self) -> None:
+        for timeout, sample in [(29, 5), (1801, 5), (60, 60)]:
+            args = argparse.Namespace(host="example.com", user="root", port=22,
+                                      sample_seconds=sample, timeout_seconds=timeout)
+            with self.subTest(timeout=timeout), self.assertRaises(ValueError):
+                collect_host.validate_args(args)
+
     def test_service_parser_redacts_secret_and_expands_affinity(self) -> None:
         fields = [
             "alpha.service", "/etc/systemd/system/alpha.service", "/etc/systemd/system/alpha.service",

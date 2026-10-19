@@ -1,6 +1,6 @@
 ---
 name: release-gate
-description: Resolve exact candidate project configuration and its TODO/ALLOW finding ledger, then enforce or explicitly bypass a fresh, ephemeral, read-only Codex review under no-verify, fast, balanced, or strict mode whenever an agent or Git hook is about to push, directly create or update a GitHub PR or GitLab MR by any route, or deploy to any environment. Use for the release action itself, not ordinary commits, local builds, local tests, or draft-only PR/MR text.
+description: Resolve exact candidate project configuration and its TODO/ALLOW finding ledger, then enforce or explicitly bypass a fresh, ephemeral, read-only Codex review under no-verify, fast, balanced, or strict mode whenever an agent or Git hook is about to push, directly create or update a GitHub PR or GitLab MR by any route, or deploy to any environment; when a Codex-initiated push resolves to no-verify, use Git's native --no-verify and disclose that every pre-push hook is skipped. Use for the release action itself, not ordinary commits, local builds, local tests, or draft-only PR/MR text.
 ---
 
 # Release Gate
@@ -292,24 +292,35 @@ commit on the user's behalf.
 
 ## Distinguish Git's native push bypass
 
-The default task-wide Codex review bypass uses a normal push, so repository-owned and other
-pre-push hooks still run:
+When the effective mode for a Codex-initiated push is `no-verify`, the mode also authorizes Git's
+native push bypass. Invoke the push with `--no-verify`:
+
+```bash
+git push --no-verify
+```
+
+This skips every pre-push hook, including repository-owned hooks and Release Gate. Report
+`native_git_bypass=true` and warn before execution. The Release Gate script itself cannot add this
+flag after Git has already entered a pre-push hook; the agent that launches the push must select
+the argument before starting Git.
+
+For `fast`, `balanced`, and `strict`, use a normal push so all pre-push hooks run:
 
 ```bash
 git push
 ```
 
-Use `git push --no-verify` only when the user explicitly authorizes bypassing the current push. Do
-not infer authorization because a similar target may have been reviewed before. Before executing,
-warn that Git will skip every pre-push hook, including repository-owned hooks, not only this release
-gate. Report the bypass in the outcome.
+The authorization comes from either an explicit `CODEX_RELEASE_REVIEW_MODE=no-verify` task override
+or the exact candidate project configuration resolving to `mode = "no-verify"`. Do not infer it from
+urgency, review history, token use, or a previous verdict. A project or task mode of `strict`,
+`balanced`, or `fast` never adds `--no-verify`.
 
-Treat native Git bypass authorization as single-use. A failed command, retry, changed target, or
-later push requires new explicit authorization. It applies only to the Git push; it does not select
-or propagate a Release Gate mode to change-request or deployment boundaries; those boundaries
-independently use their explicit task override, candidate project mode, or built-in fallback. Do
-not record a passing verdict for a natively bypassed push and do not add a persistent Git-hook
-bypass setting.
+Treat the native bypass as scoped to the current release task and each exact push command. A failed
+command, retry with a changed target, or later independent push must re-resolve the effective mode.
+The flag does not replace the independent change-request or deployment gate; those boundaries still
+run their own Release Gate evaluation under the selected mode. Do not record a reviewed pass for a
+native-bypassed push. Manual shell pushes remain unchanged and require the user to type
+`git push --no-verify` explicitly.
 
 ## Run the gate
 

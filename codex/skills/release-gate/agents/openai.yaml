@@ -1,4 +1,4 @@
 interface:
   display_name: "Release Gate"
-  short_description: "按项目模式审查并同步发布 finding 清单"
-  default_prompt: "使用 $release-gate 解析确切候选，应用候选提交中的项目模式与 TODO/ALLOW 清单；如需同步新 finding，则先更新独立清单提交并重新审查。"
+  short_description: "按项目模式审查并安全传播 push bypass"
+  default_prompt: "使用 $release-gate 解析确切候选和 TODO/ALLOW 清单；no-verify 的 Codex push 使用 git push --no-verify 并披露其会跳过全部 pre-push hooks，其他模式使用普通 push。"

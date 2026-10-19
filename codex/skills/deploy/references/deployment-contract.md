@@ -39,6 +39,7 @@ addresses as data; never copy them into Skill names, comments, or fixed instruct
 | `capacity.min_free_percent` | integer | `10` | 10–50 | user request; may only increase | capacity policy |
 | `health.observe_for` | duration | `5m` | 5–30 minutes | user request; may only increase | release risk tolerance |
 | `cpu.sample_for` | duration | `10s` | 5–60 seconds | user request | observation accuracy/runtime |
+| `inventory.timeout_seconds` | integer | `300` | 30–1800, greater than sample duration | collector CLI `--timeout-seconds` | full service inventory cost varies with host size |
 | `release.keep` | integer | `2` | 2–10 | user request | rollback retention |
 | `report.local_dir` | path | task output directory, otherwise CWD | writable directory | user request | downloaded archive location |
 | `report.remote_dir` | path | `/var/lib/deploy/reports` | safe absolute non-root path | user request | expanded bundle and archive audit location |

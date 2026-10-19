@@ -13,6 +13,7 @@ import unittest
 
 
 SCRIPT_PATH = Path(__file__).parents[1] / "scripts" / "run_release_review.py"
+SKILL_PATH = SCRIPT_PATH.parents[1] / "SKILL.md"
 SPEC = importlib.util.spec_from_file_location("run_release_review", SCRIPT_PATH)
 assert SPEC is not None and SPEC.loader is not None
 MODULE = importlib.util.module_from_spec(SPEC)
@@ -140,6 +141,33 @@ class RuntimeConfigTests(unittest.TestCase):
             with self.subTest(review_mode=review_mode):
                 with self.assertRaisesRegex(ValueError, "REVIEW_MODE must be one of"):
                     MODULE.load_runtime_config({"CODEX_RELEASE_REVIEW_MODE": review_mode})
+
+
+class NativePushBypassContractTests(unittest.TestCase):
+    def test_skill_maps_only_no_verify_to_native_git_bypass(self) -> None:
+        skill = SKILL_PATH.read_text(encoding="utf-8")
+
+        self.assertIn("native_git_bypass=true", skill)
+        self.assertIn("git push --no-verify", skill)
+        self.assertIn("For `fast`, `balanced`, and `strict`, use a normal push", skill)
+        self.assertIn(
+            "The authorization comes from either an explicit `CODEX_RELEASE_REVIEW_MODE=no-verify`",
+            skill,
+        )
+        self.assertIn("Manual shell pushes remain unchanged", skill)
+
+    def test_create_pr_and_deploy_propagate_native_bypass(self) -> None:
+        create_pr = (SKILL_PATH.parents[1] / "create-pr" / "SKILL.md").read_text(
+            encoding="utf-8"
+        )
+        deploy = (SKILL_PATH.parents[1] / "deploy" / "SKILL.md").read_text(
+            encoding="utf-8"
+        )
+
+        self.assertIn("native_git_bypass=true", create_pr)
+        self.assertIn("--no-verify` when it resolves to `no-verify`", create_pr)
+        self.assertIn("native_git_bypass=true", deploy)
+        self.assertIn("git push --no-verify", deploy)
 
 
 class ProjectReviewConfigTests(GitRepositoryTestCase):
