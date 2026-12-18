@@ -93,10 +93,6 @@ alias netcat = ^ncat
 alias nc = ^ncat
 alias whereami = curl cip.cc
 
-def nvim-nolsp [...rest] {
-    with-env { NVIM_APPNAME: "nvim-nolsp" } { nvim ...$rest }
-}
-
 # carapace: 自动补全工具
 $env.CARAPACE_BRIDGES = 'zsh,fish,bash,inshellisense'
 # carapace _carapace nushell | save --force ~/.carapace_init.nu
