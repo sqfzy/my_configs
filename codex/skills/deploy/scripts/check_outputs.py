@@ -183,10 +183,11 @@ service_user() {
 }
 is_writable() {
     local user="$1" candidate="$2"
-    if [ ! -e "$candidate" ]; then printf 'no'; return; fi
+    if [ ! -d "$candidate" ]; then printf 'no'; return; fi
     if [ "$(id -u)" -eq 0 ] && [ "$user" != "root" ] && command -v runuser >/dev/null 2>&1; then
-        if runuser -u "$user" -- test -w "$candidate" 2>/dev/null; then printf 'yes'; else printf 'no'; fi
-    elif test -w "$candidate"; then printf 'yes'; else printf 'no'; fi
+        if runuser -u "$user" -- test -w "$candidate" 2>/dev/null &&
+           runuser -u "$user" -- test -x "$candidate" 2>/dev/null; then printf 'yes'; else printf 'no'; fi
+    elif test -w "$candidate" && test -x "$candidate"; then printf 'yes'; else printf 'no'; fi
 }
 metadata() {
     local index="$1" state="$2" display="$3" probe="$4" writable="$5"
@@ -206,9 +207,13 @@ metadata() {
     b64 "$device"; printf '\037'; b64 "$fstype"; printf '\037%s\n' "$writable"
 }
 probe_exact() {
-    local index="$1" service="$2" sink="$3" path="$4" user candidate exists_state writable
+    local index="$1" service="$2" sink="$3" path="$4" readiness="${5:-exists}" user candidate exists_state writable
     user="$(service_user "$service")"
-    if [ "$sink" = directory ]; then candidate="$path"; else candidate="$(dirname -- "$path")"; fi
+    if [ "$sink" = directory ] && [ "$readiness" != writable_parent ]; then
+        candidate="$path"
+    else
+        candidate="$(dirname -- "$path")"
+    fi
     writable="$(is_writable "$user" "$candidate")"
     exists_state=missing
     if [ "$sink" = directory ] && [ -d "$path" ]; then exists_state=exists; fi
@@ -256,7 +261,7 @@ def remote_script(outputs: list[dict[str, Any]], units: list[str]) -> str:
         if sink in {"file", "directory"}:
             lines.append(
                 "probe_exact " + " ".join(
-                    shlex.quote(str(value)) for value in (index, output["service"], sink, output["path"])
+                    shlex.quote(str(value)) for value in (index, output["service"], sink, output["path"], output["readiness"])
                 )
             )
         elif sink == "glob":

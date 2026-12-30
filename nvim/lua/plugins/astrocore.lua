@@ -3,6 +3,29 @@
 
 local home = vim.fn.expand "~"
 
+local function is_agentic_win(win)
+  if vim.w[win].agentic_bufnr ~= nil then return true end
+  local buf = vim.api.nvim_win_get_buf(win)
+  return vim.bo[buf].filetype:match "^Agentic" ~= nil
+end
+
+local function set_global_mark(mark)
+  if is_agentic_win(vim.api.nvim_get_current_win()) then return end
+  vim.cmd("normal! m" .. mark)
+end
+
+local function jump_global_mark(mark)
+  if is_agentic_win(vim.api.nvim_get_current_win()) then
+    for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+      if not is_agentic_win(win) and vim.api.nvim_win_get_config(win).relative == "" then
+        vim.api.nvim_set_current_win(win)
+        break
+      end
+    end
+  end
+  vim.cmd("normal! `" .. mark)
+end
+
 local function save_terminal_window_state(input)
   vim.w.terminal_window_state = {
     buffer = vim.api.nvim_get_current_buf(),
@@ -25,7 +48,11 @@ return {
       },
     },
     features = {
-      large_buf = { size = 1024 * 256, lines = 10000 },
+      large_buf = {
+        size = 1.5 * 1024 * 1024,
+        lines = 100000,
+        enabled = function(bufnr) return vim.bo[bufnr].filetype ~= "AgenticChat" end,
+      },
       autopairs = true,
       cmp = true,
       highlighturl = true,
@@ -67,6 +94,10 @@ return {
     },
     mappings = {
       n = {
+        ["<LocalLeader>p"] = {
+          function() require("commands.prompts").select() end,
+          desc = "Copy prompt from directory",
+        },
         ["<Leader>yp"] = {
           function()
             if vim.api.nvim_buf_get_name(0) == "" or vim.bo.buftype ~= "" then return end
@@ -83,10 +114,10 @@ return {
         ["H"] = { "5h" },
         ["J"] = { "5j" },
         ["K"] = { "5k" },
-        ["mj"] = { "mJ" },
-        ["mk"] = { "mK" },
-        ["gj"] = { "`J" },
-        ["gk"] = { "`K" },
+        ["mj"] = { function() set_global_mark "J" end, desc = "Set global mark J" },
+        ["mk"] = { function() set_global_mark "K" end, desc = "Set global mark K" },
+        ["gj"] = { function() jump_global_mark "J" end, desc = "Jump to global mark J" },
+        ["gk"] = { function() jump_global_mark "K" end, desc = "Jump to global mark K" },
 
         -- 行位移
         ["<A-S-j>"] = { ":m .+1<CR>==" },
@@ -265,6 +296,7 @@ return {
         ["<A-l>"] = { "<cmd>lua require('luasnip').jump(1)<Cr>" },
       },
       x = {
+        ["<LocalLeader>p"] = { function() require("commands.prompts").select() end, desc = "Copy prompt from directory" },
         ["<Leader>yp"] = { function() require("commands.copy_path").copy() end, desc = "Copy wrapped path" },
       },
       v = {

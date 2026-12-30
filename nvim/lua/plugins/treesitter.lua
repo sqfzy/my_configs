@@ -19,6 +19,7 @@ return {
       "lua",
       "vim",
       "nu",
+      "latex",
       -- 在此追加更多 treesitter parser
     })
 

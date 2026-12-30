@@ -42,4 +42,19 @@ return {
       { "<Leader>mi", "<Cmd>PasteImage<CR>", ft = "markdown", desc = "Paste Markdown image" },
     },
   },
+  {
+    "MeanderingProgrammer/render-markdown.nvim",
+    opts = {
+      file_types = { "markdown", "AgenticChat" },
+      anti_conceal = { enabled = false },
+      -- 规避 Neovim 0.13.0 (#43290) 在 AgenticChat 上因 virt_lines 触发的 SIGSEGV
+      overrides = {
+        filetype = {
+          AgenticChat = {
+            pipe_table = { border_enabled = false },
+          },
+        },
+      },
+    },
+  },
 }

@@ -5,6 +5,8 @@ function __noxe_log --argument-names level message
         case 'debug:*' 'info:info' 'info:error' 'error:error'
             printf '[noxe] %s: %s\n' (string upper -- "$level") "$message" >&2
     end
+
+    return 0
 end
 
 function __noxe_validate_topic --argument-names topic
@@ -37,12 +39,67 @@ function __noxe_write_diary --argument-names file_path title author timestamp
         '' >?"$file_path"
 end
 
+function __noxe_find_latest_diary --argument-names diary_directory
+    __noxe_log debug "scanning diary_directory=$diary_directory"
+    set --local diary_paths (command find "$diary_directory" -maxdepth 1 -type f -name '*.md' -print 2>/dev/null)
+    or begin
+        __noxe_log error "failed to scan diary directory diary_directory=$diary_directory"
+        return 1
+    end
+
+    if test (count $diary_paths) -eq 0
+        __noxe_log error "no Markdown diaries found diary_directory=$diary_directory"
+        return 1
+    end
+
+    set --local latest_path
+    set --local latest_modified_at
+    for diary_path in $diary_paths
+        set --local modified_at (command stat -f '%m' "$diary_path" 2>/dev/null)
+        or begin
+            __noxe_log error "failed to read diary modification time diary_path=$diary_path"
+            return 1
+        end
+
+        if test -z "$latest_path"; or test "$modified_at" -gt "$latest_modified_at"
+            set latest_path "$diary_path"
+            set latest_modified_at "$modified_at"
+        else if test "$modified_at" -eq "$latest_modified_at"
+            set --local lexicographically_latest_path (printf '%s\n%s\n' "$latest_path" "$diary_path" | env LC_ALL=C sort -r | command head -n 1)
+            if test "$lexicographically_latest_path" = "$diary_path"
+                set latest_path "$diary_path"
+            end
+        end
+    end
+
+    printf '%s\n' "$latest_path"
+end
+
+function __noxe_edit_latest_diary --argument-names diary_directory editor
+    set --local file_path (__noxe_find_latest_diary "$diary_directory")
+    or return $status
+
+    __noxe_log debug "selected latest_diary_path=$file_path"
+    __noxe_log info "opening latest_diary_path=$file_path"
+    command "$editor" "$file_path"
+    set --local editor_status $status
+    if test $editor_status -ne 0
+        __noxe_log error "editor failed diary_path=$file_path"
+        return $editor_status
+    end
+
+    __noxe_log debug "completed diary_edit_path=$file_path"
+end
+
 function __noxe_print_help
     printf '%s\n' \
         'Usage: noxe [--help] [--] [TOPIC ...]' \
+        '       noxe edit' \
         '' \
         'Create a dated Markdown diary and open it in $EDITOR.' \
+        'Use "noxe edit" to open the most recently modified Markdown diary.' \
         'When TOPIC is omitted, noxe prompts for it.' \
+        'Use "noxe -- edit" to create a diary titled "edit".' \
         '' \
         'Configuration:' \
         '  NOXE_DIARY_DIR  Diary directory (default: $HOME/work_space/my_notes/Diary)' \
@@ -71,7 +128,9 @@ function noxe --description 'Create and open a dated Markdown diary'
         return 0
     end
 
+    set --local force_topic false
     if test (count $argv) -gt 0; and test "$argv[1]" = --
+        set force_topic true
         set --erase argv[1]
     else if test (count $argv) -gt 0; and string match --quiet -- '-*' "$argv[1]"
         __noxe_log error "unknown option: $argv[1] (use -- before a topic beginning with -)"
@@ -82,6 +141,16 @@ function noxe --description 'Create and open a dated Markdown diary'
         __noxe_log error "diary directory does not exist: $diary_directory"
         return 2
     end
+
+    if test "$force_topic" = false; and test (count $argv) -gt 0; and test "$argv[1]" = edit
+        if test (count $argv) -ne 1
+            __noxe_log error 'edit does not accept arguments'
+            return 2
+        end
+        __noxe_edit_latest_diary "$diary_directory" "$editor"
+        return $status
+    end
+
     if not test -w "$diary_directory"
         __noxe_log error "diary directory is not writable: $diary_directory"
         return 2

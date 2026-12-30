@@ -688,6 +688,43 @@ class AlertdDeliveryTests(unittest.TestCase):
 
 
 class OutputGateTests(unittest.TestCase):
+    def test_uncreated_log_directory_checks_parent_without_creating_leaf(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            parent = Path(temporary).resolve()
+            leaf = parent / "new-application-log"
+            script = check_outputs.shell_functions() + '''
+service_user() { id -un; }
+probe_exact 0 alpha.service directory "$1" writable_parent
+'''
+            result = subprocess.run(["bash", "-c", script, "probe", str(leaf)],
+                                    capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout.strip().split("\x1f")[-1], "yes")
+            self.assertFalse(leaf.exists())
+
+    def test_log_directory_missing_parent_is_not_writable(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            leaf = Path(temporary).resolve() / "absent-parent" / "log"
+            script = check_outputs.shell_functions() + '''
+service_user() { id -un; }
+probe_exact 0 alpha.service directory "$1" writable_parent
+'''
+            result = subprocess.run(["bash", "-c", script, "probe", str(leaf)],
+                                    capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout.strip().split("\x1f")[-1], "no")
+            self.assertFalse(leaf.parent.exists())
+
+    def test_log_directory_parent_cannot_be_a_regular_file(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            parent = Path(temporary).resolve() / "file"
+            parent.write_text("not a directory")
+            script = check_outputs.shell_functions() + '''
+service_user() { id -un; }
+probe_exact 0 alpha.service directory "$1" writable_parent
+'''
+            result = subprocess.run(["bash", "-c", script, "probe", str(parent / "log")],
+                                    capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout.strip().split("\x1f")[-1], "no")
+
     def output(self, **overrides: Any) -> dict[str, Any]:
         value = {
             "service": "alpha.service",

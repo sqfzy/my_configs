@@ -90,6 +90,23 @@ return {
           -- Search
           Search = { fg = "red" },
           IncSearch = { fg = "red" },
+          -- Agentic
+          AgenticTitle = { fg = "#7aa2f7", bg = "none", bold = true },
+          AgenticStatusPending = { fg = "#bb9af7", bg = "#28223d", bold = true },
+          AgenticStatusCompleted = { fg = "#9ece6a", bg = "#1f3024", bold = true },
+          AgenticStatusFailed = { fg = "#f7768e", bg = "#3b2029", bold = true },
+          AgenticPermissionButtonAllow = { fg = "#9ece6a", bg = "#1f3024", bold = true },
+          AgenticPermissionButtonReject = { fg = "#f7768e", bg = "#3b2029", bold = true },
+          AgenticPermissionButtonInactive = { fg = "#848cb5", bg = "#24283b" },
+          -- RenderMarkdown (柔和标题底条与代码底色，避免未适配主题回退到 DiffDelete 暗红底)
+          RenderMarkdownH1Bg = { bg = "#242d4a" },
+          RenderMarkdownH2Bg = { bg = "#2f2a24" },
+          RenderMarkdownH3Bg = { bg = "#243028" },
+          RenderMarkdownH4Bg = { bg = "#1e2f36" },
+          RenderMarkdownH5Bg = { bg = "#2b253d" },
+          RenderMarkdownH6Bg = { bg = "#2a2738" },
+          RenderMarkdownCode = { bg = "#1f2335" },
+          RenderMarkdownCodeInline = { bg = "#292e42" },
         },
       },
       icons = {

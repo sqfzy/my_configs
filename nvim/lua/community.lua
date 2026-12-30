@@ -15,6 +15,7 @@ return {
   { import = "astrocommunity.pack.json" },
   { import = "astrocommunity.pack.typst" },
   { import = "astrocommunity.pack.markdown" },
+  { import = "astrocommunity.markdown-and-latex.render-markdown-nvim" },
   { import = "astrocommunity.recipes.heirline-mode-text-statusline" },
   { import = "astrocommunity.recipes.neovide" },
   { import = "astrocommunity.test.neotest" },

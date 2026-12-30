@@ -1,0 +1,24 @@
+[project]
+name = "agy-sessions-mcp"
+version = "0.1.0"
+description = "Control local Antigravity conversations through MCP and ACP"
+requires-python = ">=3.12"
+dependencies = ["mcp>=1.26,<2"]
+
+[project.scripts]
+agy-sessions-mcp = "agy_sessions_mcp.server:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-asyncio>=1", "ruff>=0.14"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 100
+
